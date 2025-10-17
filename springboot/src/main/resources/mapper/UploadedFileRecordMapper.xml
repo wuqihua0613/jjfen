@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.UploadedFileRecordMapper">
+
+    <resultMap id="UploadedFileRecordResultMap" type="com.example.entity.UploadedFileRecord">
+        <id property="id" column="id"/>
+        <result property="xyrxm" column="xyrxm"/>
+        <result property="hjdz" column="hjdz"/>
+        <result property="cfsj" column="cfsj"/>
+        <result property="badw" column="badw"/>
+        <result property="zrpcs" column="zrpcs"/>
+        <result property="badwdm" column="badwdm"/>
+        <result property="qzcslx" column="qzcslx"/>
+        <result property="qzcsdm" column="qzcsdm"/>
+        <result property="jlsj" column="jlsj"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.example.entity.UploadedFileRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO uploaded_file_record
+            (xyrxm, hjdz, cfsj, badw, zrpcs, badwdm, qzcslx, qzcsdm, jlsj)
+        VALUES
+            (#{xyrxm}, #{hjdz}, #{cfsj}, #{badw}, #{zrpcs}, #{badwdm}, #{qzcslx}, #{qzcsdm}, #{jlsj})
+    </insert>
+
+    <select id="selectById" parameterType="long" resultMap="UploadedFileRecordResultMap">
+        SELECT id, xyrxm, hjdz, cfsj, badw, zrpcs, badwdm, qzcslx, qzcsdm, jlsj
+        FROM uploaded_file_record
+        WHERE id = #{id}
+    </select>
+
+    <update id="incrementDownloadCount" parameterType="long">
+        UPDATE uploaded_file_record
+        SET zrpcs = zrpcs + 1
+        WHERE id = #{id}
+    </update>
+
+</mapper>

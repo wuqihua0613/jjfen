@@ -2,10 +2,18 @@ package com.example.controller;
 
 import cn.hutool.core.io.FileUtil;
 import com.example.common.Result;
+import com.example.entity.UploadedFileRecord;
+import com.example.exception.CustomException;
+import com.example.service.UploadedFileRecordService;
+import jakarta.annotation.Resource;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -19,53 +27,63 @@ import java.nio.charset.StandardCharsets;
 @RequestMapping("/files")
 public class FileController {
 
-    // 表示本地磁盘文件的存储路径
-    private static final String filePath = System.getProperty("user.dir") + "/files/";
+    private static final String FILE_PATH = System.getProperty("user.dir") + "/files/";
 
     @Value("${fileBaseUrl}")
     private String fileBaseUrl;
+
+    @Resource
+    private UploadedFileRecordService uploadedFileRecordService;
 
     /**
      * 文件上传
      */
     @PostMapping("/upload")
     public Result upload(MultipartFile file) {
-        // 定义文件的唯一标识
+        if (file == null || file.isEmpty()) {
+            throw new CustomException("upload file is empty");
+        }
         String fileName = System.currentTimeMillis() + "-" + file.getOriginalFilename();
-        // 拼接完整的文件存储路径
-        String realFilePath = filePath + fileName;
+        String realFilePath = FILE_PATH + fileName;
         try {
-            if (!FileUtil.isDirectory(filePath)) {
-                FileUtil.mkdir(filePath);
+            if (!FileUtil.isDirectory(FILE_PATH)) {
+                FileUtil.mkdir(FILE_PATH);
             }
             FileUtil.writeBytes(file.getBytes(), realFilePath);
         } catch (IOException e) {
-            System.out.println("文件上传错误");
+            throw new CustomException("failed to store file on disk");
         }
-        String url = fileBaseUrl + "/files/download/" + fileName;
+        UploadedFileRecord record = uploadedFileRecordService.saveRecord(
+                file.getOriginalFilename(),
+                fileName,
+                realFilePath,
+                file.getSize(),
+                file.getContentType()
+        );
+        String url = fileBaseUrl + "/files/download/" + record.getId();
         return Result.success(url);
     }
 
     /**
      * 文件下载
      */
-    @GetMapping("/download/{fileName}")
-    public void download(@PathVariable String fileName, HttpServletResponse response) {
-        // 设置下载文件http响应头
-        response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileName, StandardCharsets.UTF_8));
-        // 拼接完整的文件存储路径
-        String realFilePath = filePath + fileName;
+    @GetMapping("/download/{id}")
+    public void download(@PathVariable Long id, HttpServletResponse response) {
+        UploadedFileRecord record = uploadedFileRecordService.getById(id);
+        if (!uploadedFileRecordService.fileExists(record)) {
+            throw new CustomException("file copy not found");
+        }
+        response.setHeader("Content-Disposition",
+                "attachment;filename=" + URLEncoder.encode(record.getXyrxm(), StandardCharsets.UTF_8));
         try {
-            // 通过文件的存储路径拿到文件字节数组
-            byte[] bytes = FileUtil.readBytes(realFilePath);
+            byte[] bytes = FileUtil.readBytes(record.getHjdz());
             ServletOutputStream os = response.getOutputStream();
-            // 将文件字节数组写出到文件流
             os.write(bytes);
             os.flush();
             os.close();
+            uploadedFileRecordService.increaseDownloadCount(id);
         } catch (IOException e) {
-            System.out.println("文件下载错误");
+            throw new CustomException("failed to stream file");
         }
     }
-
 }
